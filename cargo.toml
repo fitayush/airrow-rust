@@ -1,0 +1,20 @@
+[package]
+name = "airrow_adblock"
+version = "1.0.0"
+edition = "2021"
+
+[lib]
+name = "airrow_adblock"
+crate-type = ["cdylib"]
+
+[dependencies]
+# Brave's adblock-rust v0.13.6 (FlatBuffers zero-copy, multi-thread Send+Sync enabled by omitting single-thread)
+adblock = { version = "0.13.6", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+jni = "0.21"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
