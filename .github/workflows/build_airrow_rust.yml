@@ -16,21 +16,22 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install cargo-ndk (prebuilt binary)
-        uses: taiki-e/install-action@cargo-ndk
-
       - name: Build libairrow_adblock.so (arm64-v8a, Android 16 16KB aligned)
-        env:
-          RUSTFLAGS: "-C link-arg=-Wl,-z,max-page-size=16384"
         run: |
           NDK_DIR="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT}}}"
-          echo "Using Android NDK: $NDK_DIR"
-          ANDROID_NDK_HOME="$NDK_DIR" cargo ndk -t arm64-v8a -p 24 -o ./jniLibs build --release
-          ls -lh ./jniLibs/arm64-v8a/libairrow_adblock.so
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "Using NDK toolchain: $TOOLCHAIN"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$TOOLCHAIN/llvm-ar"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --release --target aarch64-linux-android
+          ls -lh target/aarch64-linux-android/release/libairrow_adblock.so
 
       - name: Upload libairrow_adblock.so artifact
         uses: actions/upload-artifact@v4
         with:
           name: libairrow_adblock_arm64
-          path: jniLibs/arm64-v8a/libairrow_adblock.so
+          path: target/aarch64-linux-android/release/libairrow_adblock.so
           if-no-files-found: error
